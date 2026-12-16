@@ -4,7 +4,9 @@ A voice assistant for your Mac that talks like a person and tells you the truth.
 
 You tap the button (or press space), say what you want, and Jarvis answers out loud in a sentence or two. Then it keeps listening, so it feels like a conversation instead of a voice command. It runs on your own Mac, remembers things about you between conversations, and costs me about a third of a cent a day to run.
 
-> **Demo:** _add a GIF or video here_
+![Jarvis answering questions on its full-screen dashboard](docs/demo.gif)
+
+**[Watch it with sound (2 min, MP4)](docs/demo.mp4)**: the GIF is sped up 2.5× and silent, and the voice is half the point. Everything on screen is made-up demo data.
 
 ## Why I built it
 
