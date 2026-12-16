@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jarvis</title>
+  <link rel="icon" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-title" content="Jarvis" />
+  <meta name="theme-color" content="#0c0e11" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;1,400&display=swap" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body data-state="idle">
+  <!-- Boot sequence, click to skip -->
+  <div id="boot" aria-hidden="true">
+    <div class="boot-inner">
+      <div class="boot-logo">JARVIS</div>
+      <pre id="boot-log"></pre>
+      <div class="boot-bar"><span></span></div>
+    </div>
+  </div>
+
+  <header>
+    <h1>JARVIS<small>Just A Rather Very Intelligent System</small></h1>
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="header-actions">
+      <button id="new-chat" class="ghost" type="button">New chat</button>
+      <button id="memory-toggle" class="ghost" type="button" aria-expanded="false" aria-controls="memory-panel"><span class="long">Tasks &amp; Memory</span><span class="short">Tasks</span></button>
+      <button id="settings-toggle" class="ghost" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+    </div>
+  </header>
+
+  <aside id="settings" hidden>
+    <label>
+      Claude model
+      <select id="model"></select>
+    </label>
+    <label>
+      Voice
+      <select id="voice"><option>Loading voices…</option></select>
+    </label>
+    <label>
+      Speechify model
+      <select id="tts-model"></select>
+    </label>
+    <label>
+      Speaking speed <span id="speed-value">1.15×</span>
+      <input id="speed" type="range" min="0.9" max="1.5" step="0.05" value="1.15" />
+    </label>
+    <label class="check wide">
+      <input type="checkbox" id="auto-listen" />
+      Conversation mode: keep listening after each reply
+    </label>
+    <label class="check wide">
+      <input type="checkbox" id="barge-in" />
+      Interrupt him by talking
+    </label>
+    <label class="wide">
+      System prompt
+      <textarea id="system" rows="9" spellcheck="false"></textarea>
+    </label>
+    <button id="reset-system" class="ghost small" type="button">Reset system prompt</button>
+    <div class="wide push-row"><button id="push-btn" class="ghost small" type="button" hidden>Enable phone alerts</button> <span id="push-info" class="usage-line"></span></div>
+    <p id="usage-line" class="usage-line wide"></p>
+  </aside>
+
+  <aside id="memory-panel" class="memory-panel" hidden>
+    <div class="memory-head">
+      <h2>Open tasks</h2>
+      <p>Tasks and deadlines Jarvis is tracking across your projects. Tell him what you need to do, or tick them off here.</p>
+    </div>
+    <ul id="task-list"></ul>
+    <div class="memory-head">
+      <h2>Long-term memory</h2>
+      <p>What Jarvis remembers about you across conversations. Tell him to forget something, or delete it here.</p>
+      <div class="digest">
+        <button id="digest-btn" class="ghost small" type="button">Learn from my Claude chats</button>
+        <button id="import-btn" class="ghost small" type="button" title="Claude Settings › Privacy › Export data, then choose the zip it emails you">Import Claude.ai export</button>
+        <input id="import-file" type="file" accept=".zip,.json,application/zip,application/json" hidden />
+        <span id="import-info"></span>
+        <button id="cleanup-btn" class="ghost small" type="button">Tidy memory now</button>
+        <span id="cleanup-info"></span>
+        <span id="digest-info"></span>
+      </div>
+    </div>
+    <ul id="memory-list"></ul>
+  </aside>
+
+  <div class="hud">
+    <div class="side">
+    <section class="panel telemetry" aria-label="System status">
+      <h2>System status</h2>
+      <dl>
+        <dt>Core</dt><dd id="t-model">—</dd>
+        <dt>Voice</dt><dd id="t-voice">—</dd>
+        <dt>Synth</dt><dd id="t-synth">—</dd>
+        <dt>Uplink</dt><dd id="t-link">—</dd>
+        <dt>Memory</dt><dd id="t-memory">—</dd>
+        <dt>Tasks</dt><dd id="t-tasks">—</dd>
+        <dt>Uptime</dt><dd id="t-uptime">00:00:00</dd>
+      </dl>
+    </section>
+    <!-- Dashboard panels: shown only when the window fills the screen (app.js). -->
+    <section class="panel telemetry glance" aria-label="Today">
+      <h2>Today</h2>
+      <dl id="g-today"></dl>
+    </section>
+    <section class="panel telemetry glance grow" aria-label="Coming up">
+      <h2>Coming up</h2>
+      <dl id="g-events"></dl>
+    </section>
+    <section class="panel telemetry glance grow" aria-label="Open tasks">
+      <h2>Open tasks</h2>
+      <dl id="g-tasks"></dl>
+    </section>
+    </div>
+
+    <main id="transcript" class="panel framed">
+      <p class="empty">All systems online. Tap the reactor or press Space, then try “Brief me”.</p>
+    </main>
+
+    <div class="side">
+    <section class="panel telemetry" aria-label="Session">
+      <h2>Session</h2>
+      <dl>
+        <dt>Exchanges</dt><dd id="t-turns">0</dd>
+        <dt>First word</dt><dd id="t-first-text">— ms</dd>
+        <dt>First audio</dt><dd id="t-first-audio">— ms</dd>
+        <dt>Mic</dt><dd id="t-mic">Standby</dd>
+        <dt>Spend today</dt><dd id="t-spend-today">—</dd>
+        <dt>Spend month</dt><dd id="t-spend-month">—</dd>
+        <dt>Date</dt><dd id="t-date">—</dd>
+      </dl>
+    </section>
+    <section class="panel telemetry glance grow" aria-label="This week's weather">
+      <h2 id="g-week-title">This week</h2>
+      <div class="chart" id="c-week" role="img"></div>
+      <dl id="g-week"></dl>
+    </section>
+    <section class="panel telemetry glance grow" aria-label="Jarvis spend">
+      <h2>Jarvis spend · 14 days</h2>
+      <div class="chart" id="c-spend" role="img"></div>
+      <dl id="g-spend"></dl>
+    </section>
+    <section class="panel telemetry glance" aria-label="Recently remembered">
+      <h2>Recently remembered</h2>
+      <dl id="g-memory"></dl>
+    </section>
+    </div>
+  </div>
+
+  <footer>
+    <button id="proactive-btn" class="proactive" type="button" hidden></button>
+    <p id="status" role="status">Standing by</p>
+    <p id="sr-reply" class="visually-hidden" aria-live="polite"></p>
+    <p id="interim"></p>
+    <button id="mic" type="button" aria-label="Start talking">
+      <svg id="reactor" viewBox="-120 -120 240 240" aria-hidden="true">
+        <defs>
+          <radialGradient id="core-grad">
+            <stop offset="0" stop-color="#ffffff" />
+            <stop offset="0.35" stop-color="#cde9f8" />
+            <stop offset="0.72" stop-color="#6eb6e0" />
+            <stop offset="1" stop-color="#6eb6e0" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <g id="ticks"></g>
+        <circle r="88" class="thin" />
+        <g class="spin-a">
+          <path class="arc" d="M 0,-80 A 80,80 0 0,1 69.3,-40" />
+          <path class="arc" d="M 69.3,40 A 80,80 0 0,1 0,80" />
+          <path class="arc" d="M -69.3,40 A 80,80 0 0,1 -69.3,-40" />
+        </g>
+        <g id="bars"></g>
+        <circle r="50" class="dashed spin-b" />
+        <circle r="38" class="core-ring" />
+        <circle r="34" fill="url(#core-grad)" class="core" />
+        <path class="mic-icon" transform="translate(-12 -12)" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" />
+      </svg>
+    </button>
+    <form id="type-form">
+      <input id="type-input" type="text" aria-label="Message Jarvis" placeholder="…or type a message  (⌘K)" autocomplete="off" />
+    </form>
+  </footer>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
