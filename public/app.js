@@ -778,6 +778,15 @@ const unavailable = (id, data) => {
   return true;
 };
 
+// After Jarvis changes a task or a note, update the dashboard panels (only when
+// they're showing; batched so several changes in one reply refresh once).
+let glanceTimer = null;
+function refreshGlanceSoon() {
+  if (!document.body.classList.contains("fullscreen")) return;
+  clearTimeout(glanceTimer);
+  glanceTimer = setTimeout(loadGlance, 300);
+}
+
 async function loadGlance() {
   if (!document.body.classList.contains("fullscreen")) return;
   let g;
@@ -1135,9 +1144,11 @@ async function sendMessage(text) {
           }
         } else if (event.type === "task") {
           applyTaskEvent(event);
+          refreshGlanceSoon();
           if (!full) els.transcript.append(bubble);
         } else if (event.type === "memory") {
           applyMemoryEvent(event);
+          refreshGlanceSoon();
           // If Jarvis hasn't said anything yet, keep his reply below the notice.
           if (!full) els.transcript.append(bubble);
         } else if (event.type === "refusal") {
