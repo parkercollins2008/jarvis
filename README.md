@@ -1,106 +1,86 @@
 # Jarvis
 
-An honest voice assistant for your Mac. You talk, Claude thinks, and Jarvis answers out loud in a short, natural sentence or two, then keeps listening like a real conversation.
+A voice assistant for your Mac that talks like a person and tells you the truth.
 
-It runs on your own Mac, remembers what matters about you, reads your calendar, mail, reminders and notes, sets timers, plays music, watches for things you'd want to know about, and costs about **a third of a cent a day** to run on Claude Haiku.
+You tap the button (or press space), say what you want, and Jarvis answers out loud in a sentence or two. Then it keeps listening, so it feels like a conversation instead of a voice command. It runs on your own Mac, remembers things about you between conversations, and costs me about a third of a cent a day to run.
 
 > **Demo:** _add a GIF or video here_
 
-## What makes it different
+## Why I built it
 
-- **It tells you the truth.** Jarvis is built to disagree when you're wrong, give you the real downside, and say "I don't know" instead of making things up. No flattery, no yes-man.
-- **It talks like a person.** Replies are short and spoken, with no lists, essays or source citations read aloud. A casual question gets a casual answer. If you pause mid-sentence, it waits; if you trail off, it asks "About what?"
-- **It's cheap.** Prompt caching, a fast model, and a free local model for background email sorting keep a normal day of use well under a cent.
-- **It remembers.** Long-term memory notes about your goals, people, projects and preferences, with only the relevant ones loaded each turn. Its own opinions and running jokes stay consistent across conversations.
-- **It looks out for you.** Background checks alert you (Mac notification and phone push) about important email, meetings in 15 minutes and severe weather. It also notices when one of its own tools keeps failing and tells you once.
-- **It asks before acting.** Calendar events, reminders, notes and email drafts are proposed first and only happen after you say yes in a later message. The server enforces this, not just the prompt.
+Most assistants agree with everything you say. I wanted one that would push back when I'm wrong, say "I don't know" instead of guessing, and give me the honest downside of a decision. That's the core of Jarvis.
+
+I also wanted it to sound like a person. Early versions talked like an essay, with lists, sources and summaries read out loud. Now it keeps replies short, answers the way a friend would, and waits if you pause mid-sentence instead of cutting you off.
 
 ## What it can do
 
-| Area | Examples |
-|---|---|
-| Conversation | Advice, explanations, brainstorming, "brief me", weekly review |
-| Your Mac | Calendar, Mail (read), Reminders, Notes, Contacts, Spotlight file search, Music |
-| Actions (with your OK) | Add a calendar event, reminder or note; open an email draft in Mail |
-| Live info | Weather and official weather alerts, Wikipedia, web search and page reading, sports scores |
-| Utilities | Timers and alarms, tasks with due dates, long-term memory |
-| Your code | Read-only status of the git projects in your home folder |
-| Your history | Search your past Claude Code sessions and an imported claude.ai export for context |
+It can read your calendar, mail, reminders and notes, look people up in Contacts, find files, play music, and set timers and alarms. It checks the weather and official weather alerts, searches the web, reads pages, and looks up sports scores. It keeps a task list and long-term memory, and it can see the status of the code projects in your home folder.
 
-In full screen, the sides of the window become a dashboard: today, what's coming up, open tasks, the week's weather, Jarvis's own daily spend, and what it recently remembered.
+If you ask it to change something, like adding a calendar event, a reminder or a note, or drafting an email, it proposes it first and waits for you to say yes in your next message. The server enforces that, so the model can't approve its own idea. Emails are only ever opened as drafts for you to send.
 
-## Requirements
+It also keeps an eye on things in the background. It'll notify you on your Mac (and your phone, if you set that up) about important email, meetings about to start and severe weather. If one of its own checks keeps failing, it tells you once instead of quietly breaking.
 
-- macOS 12 or newer (the server also runs elsewhere with `npm start`, without the Mac features)
+Make the window full screen and the sides turn into a dashboard: today, what's coming up, open tasks, the week's weather, what Jarvis has cost you, and what it recently remembered.
+
+## What you need
+
+- A Mac with macOS 12 or newer
 - Node.js 22 or newer
-- Xcode command line tools (`xcode-select --install`)
+- The Xcode command line tools (`xcode-select --install`)
 - An [Anthropic API key](https://platform.claude.com/settings/keys)
-- Optional: a [Speechify key](https://platform.speechify.ai/api-keys) for a natural voice (otherwise your Mac's built-in voice is used), a free [Tavily](https://app.tavily.com) or Brave key for web search, [Ollama](https://ollama.com) for free local email sorting
+
+Everything else is optional. A [Speechify key](https://platform.speechify.ai/api-keys) gives it a more natural voice; without one it uses your Mac's built-in voice. A free [Tavily](https://app.tavily.com) or Brave key turns on web search. If you have [Ollama](https://ollama.com) running, background email sorting uses a free local model instead of the API.
 
 ## Install
 
 ```sh
-git clone https://github.com/<you>/jarvis.git
+git clone https://github.com/parkercollins2008/jarvis.git
 cd jarvis
-cp .env.example .env        # add your ANTHROPIC_API_KEY (and any optional keys)
+cp .env.example .env        # add your ANTHROPIC_API_KEY
 sh scripts/install-mac.sh
 ```
 
-This installs:
+That sets up three things: a background service that runs Jarvis at login (and restarts it if it crashes), the Jarvis app in your Applications folder and Dock, and a small helper for the ⌥⌘J shortcut so you can start talking from anywhere.
 
-1. a login service that runs the server on `http://localhost:3300` and restarts it if it crashes (logs in `logs/`)
-2. **Jarvis.app** in Applications and the Dock: Jarvis in its own window, which reopens in full screen if you left it that way
-3. a hidden helper for the global **⌥⌘J** shortcut (start talking from anywhere) and Mac notifications
+The first time you talk, macOS asks for microphone and speech recognition access, and it asks again the first time Jarvis touches your calendar, mail, reminders or notes. To remove everything, run `sh scripts/uninstall-mac.sh`.
 
-The first time you talk, macOS asks for Microphone and Speech Recognition access; the first calendar, mail, reminders or notes request asks for that app too. To remove everything: `sh scripts/uninstall-mac.sh`.
-
-Prefer not to install anything? `npm install && npm start`, then open http://localhost:3300 in Safari or Chrome.
+If you'd rather not install anything, run `npm install && npm start` and open http://localhost:3300 in Safari or Chrome.
 
 ## Using it
 
-- Tap the reactor or press **Space** to talk, **Esc** to stop it speaking, **⌘K** to type.
-- **Conversation mode** (on by default) keeps listening after each reply; saying "thanks, that's all" ends it.
-- **Settings** has the voice, speaking speed, the personality (system prompt) and phone alerts.
-- **Tasks & Memory** shows what Jarvis is tracking and remembering; you can tick off or delete anything.
+Tap the glowing button or press space to talk, Esc to stop it talking, and ⌘K to type instead. After it answers, it keeps listening for a few seconds. Say "thanks, that's all" and it stops.
 
-### Make it yours
+Settings has the voice, speaking speed, the personality and phone alerts. Tasks & Memory shows everything Jarvis is tracking about you, and you can delete anything there.
 
-- **Personality:** put your own instructions in `persona.md` (it replaces the built-in personality), or edit it live in Settings. `ASSISTANT_NAME` and `USER_NAME` in `.env` set the names.
-- **Pronunciation:** if the voice says a name wrong, add a line to `PRONOUNCE` in `public/app.js`.
-- **Your own tools:** each file in `lib/` exports `tools` (Claude tool definitions) and `run(name, input)`. Add a module to `TOOL_MODULES` in `server.js`; `lib/freeinfo.js` is a small example to copy.
+### Making it yours
 
-### On your phone
+The personality is just text. Put your own in a file called `persona.md` (there's an example to copy) or edit it in Settings. You can set your name and the assistant's name in `.env`.
 
-Jarvis can be used from your iPhone over [Tailscale](https://tailscale.com) (private to your own devices, not the public internet):
+If the voice says a name wrong, add it to the `PRONOUNCE` list in `public/app.js`.
 
-1. Install Tailscale on the Mac and phone, turn on HTTPS certificates in the Tailscale admin, then run `tailscale serve --bg 3300` on the Mac.
-2. Put your Mac's tailnet name in `.env` as `JARVIS_TAILNET_HOST` and restart Jarvis.
-3. Open `https://<your-mac>.<tailnet>.ts.net` on the phone and add it to the Home Screen. Settings › **Enable phone alerts** turns on push notifications.
+To give Jarvis a new ability, add a small module to `lib/`. Each one exports its tool definitions and a `run` function, and `lib/freeinfo.js` is a short example to copy. Then add it to `TOOL_MODULES` in `server.js`.
 
-A Siri Shortcut can also call `POST /api/ask` with `{"text": "..."}` and speak the `reply`.
+### From your phone
+
+You can use Jarvis on your iPhone through [Tailscale](https://tailscale.com), which keeps it private to your own devices. Install Tailscale on your Mac and phone, turn on HTTPS certificates in the Tailscale admin page, and run `tailscale serve --bg 3300` on the Mac. Put your Mac's Tailscale address in `.env` as `JARVIS_TAILNET_HOST`, restart Jarvis, then open that address on your phone and add it to your Home Screen. Settings has a button to turn on phone notifications.
+
+There's also a simple endpoint for a Siri Shortcut: send `{"text": "..."}` to `/api/ask` and it returns the reply.
 
 ## How it works
 
-```
-Mic → Web Speech API → server.js → Claude (tools, memory, caching) → text streams back
-                                                                       ↓
-                                       Speechify or built-in voice ← sentence chunks
-```
+Your browser's speech recognition turns what you say into text. A small Node server sends it to Claude along with your relevant memory notes and a set of tools. Claude's reply streams back and is split into chunks, so the voice can start speaking before the whole answer is finished.
 
-- **Server:** plain Node (`http`, no framework), `@anthropic-ai/sdk` with streaming, prompt caching and adaptive thinking. Effort switches per message (quick questions low, advice high) without breaking the cache.
-- **Mac access:** a small Swift EventKit helper for the calendar, AppleScript for Mail, Reminders, Notes, Contacts and Music, Spotlight for files.
-- **Data:** JSON files in `data/` (memory, tasks, conversations, settings), never sent anywhere except to Claude as context. `data/` and `.env` are git-ignored.
-- **Safety:** binds to 127.0.0.1 only; rejects foreign Host/Origin headers (DNS rebinding and cross-site requests); text from emails, pages and notes is treated as information, never instructions; actions need a confirmation in a later turn.
+A few details, if you're curious:
 
-## Costs
+- It uses Claude Haiku with prompt caching. The instructions stay the same for a whole conversation, and things that change, like the time or new memory notes, get added as the conversation goes. That's most of why it's so cheap.
+- Quick questions get a fast, low-effort reply. Questions that need judgement get more thinking, and switching between the two doesn't throw away the cache.
+- Calendar access goes through a tiny Swift helper. Mail, Reminders, Notes, Contacts and Music use AppleScript.
+- Your memory, tasks and conversations are plain JSON files in `data/`. They only ever leave your Mac as context for Claude.
+- The server only listens on your own machine and turns away requests from other websites. Text from emails and web pages is treated as information, never as instructions.
 
-With Claude Haiku and caching, a typical day of conversation is a fraction of a cent; the full-screen dashboard shows the real number. Speechify and search have their own (often free) allowances. Everything else (weather, Wikipedia, scores, Mac apps, local email sorting) is free.
+## Tests
 
-## Development
-
-```sh
-npm test    # offline tests: no API calls, no network, a scratch data folder
-```
+`npm test` runs the offline test suite. It doesn't call any APIs or touch your real data.
 
 ## License
 
